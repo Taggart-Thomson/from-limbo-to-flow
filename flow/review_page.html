@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Limbo review</title>
+<style>
+  :root { --ink:#1c1b22; --muted:#6b6975; --line:#e4e2ea; --bg:#f6f5f9; --card:#fff; --accent:#5b3fd6; --accent-ink:#fff;
+          --ok:#17794a; --warn:#9a5b00; --warn-bg:#fff4dd; --stop:#a3263a; --stop-bg:#fde8ec; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  .bar { max-width:860px; margin:0 auto; padding:14px 16px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0; flex:1; }
+  select, button, textarea { font:inherit; }
+  select { padding:7px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  main { max-width:860px; margin:0 auto; padding:16px 16px 80px; }
+  .summary { display:flex; gap:8px; flex-wrap:wrap; margin:4px 0 18px; }
+  .pill { background:var(--card); border:1px solid var(--line); border-radius:999px; padding:5px 12px; font-size:13px; color:var(--muted); }
+  .pill b { color:var(--ink); }
+  .banner { border-radius:10px; padding:10px 14px; margin-bottom:14px; background:var(--warn-bg); color:var(--warn); }
+  section { margin-bottom:26px; }
+  .sec-head { display:flex; align-items:baseline; gap:10px; margin-bottom:8px; }
+  .sec-head h2 { font-size:15px; margin:0; }
+  .sec-head p { margin:0; color:var(--muted); font-size:13px; flex:1; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:10px; }
+  .who { font-weight:600; font-size:16px; }
+  .meta { color:var(--muted); font-size:13px; margin-bottom:8px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+  .chip { font-size:12px; padding:2px 9px; border-radius:999px; background:#eeecf6; color:#4a4760; }
+  .chip.warn { background:var(--warn-bg); color:var(--warn); }
+  .chip.stop { background:var(--stop-bg); color:var(--stop); }
+  .rec { margin:0 0 8px; }
+  .label { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:10px 0 4px; }
+  .brief { background:#f3f1fb; border-radius:8px; padding:8px 12px; white-space:pre-line; font-size:14px; }
+  .options { display:flex; gap:8px; flex-wrap:wrap; }
+  .options label { border:1px solid var(--line); border-radius:8px; padding:6px 12px; cursor:pointer; font-size:14px; }
+  .options input { margin-right:6px; }
+  .options label.on { border-color:var(--accent); background:#f1edff; }
+  textarea { width:100%; min-height:128px; border:1px solid var(--line); border-radius:8px; padding:10px 12px; resize:vertical; line-height:1.45; }
+  textarea:focus, select:focus, button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; align-items:center; }
+  button { border-radius:8px; padding:8px 14px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:600; }
+  button:disabled { opacity:.5; cursor:default; }
+  .edited { font-size:12px; color:var(--muted); }
+  .empty { color:var(--muted); padding:18px; text-align:center; background:var(--card); border:1px dashed var(--line); border-radius:12px; }
+  details { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 16px; }
+  summary { cursor:pointer; font-weight:600; }
+  .done-row { display:flex; gap:10px; align-items:center; padding:8px 0; border-top:1px solid var(--line); font-size:14px; flex-wrap:wrap; }
+  .done-row .grow { flex:1; min-width:200px; }
+  .state { font-size:12px; padding:2px 9px; border-radius:999px; background:#e7f5ee; color:var(--ok); }
+  .state.no { background:#eeecf6; color:#4a4760; }
+  .state.refused { background:var(--stop-bg); color:var(--stop); }
+  #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 16px; border-radius:10px; display:none; max-width:90vw; }
+  .sim { font-size:12px; color:var(--muted); }
+  .tabs { display:flex; gap:4px; margin-left:8px; }
+  .tabs button { border:0; background:none; padding:6px 12px; border-radius:8px; color:var(--muted); font-weight:600; }
+  .tabs button[aria-pressed="true"] { background:var(--bg); color:var(--ink); }
+  .bar .push { margin-left:auto; }
+  .records { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:12px; margin:8px 0 24px; }
+  .records table { border-collapse:collapse; width:100%; font-size:13px; }
+  .records th, .records td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .records th { color:var(--muted); font-weight:600; white-space:nowrap; }
+  .records tr:last-child td { border-bottom:0; }
+  .records td.id { white-space:nowrap; font-variant-numeric:tabular-nums; }
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <h1>Candidates waiting on us</h1>
+  <div class="tabs">
+    <button type="button" id="tab-review" aria-pressed="true">To review</button>
+    <button type="button" id="tab-records" aria-pressed="false">Records</button>
+  </div>
+  <label for="who" class="sim push">Reviewing as</label>
+  <select id="who"></select>
+</div></header>
+<main>
+  <div id="banner"></div>
+  <div id="view-review">
+    <div class="summary" id="summary"></div>
+    <div id="sections"></div>
+    <details id="done"><summary>Already handled</summary><div id="done-list"></div></details>
+  </div>
+  <div id="view-records" hidden>
+    <div class="sec-head"><h2>Every case in the queue</h2><p>One row per candidate the flow has prepared, with its current state. Read only.</p></div>
+    <div class="records" id="rec-queue"></div>
+    <div class="sec-head"><h2>Audit log</h2><p>One row per event, newest first: what happened, who decided, and the outcome. Read only.</p></div>
+    <div class="records" id="rec-audit"></div>
+  </div>
+  <p class="sim">Prototype: every send is simulated. Nothing reaches a candidate.</p>
+</main>
+<form id="decide" method="POST" hidden><input type="hidden" name="payload"></form>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+let DATA = __DATA__;
+const BASE = location.pathname.replace(/\/limbo-review.*$/, '');
+const TIERS = [
+  ['routine', 'Quick approvals', 'Routine cases. Read the message, then approve one by one or all together.'],
+  ['needs_choice', 'Pick one', 'The job may already be filled. Two messages are ready: choose which fits.'],
+  ['needs_judgment', 'Needs your judgment', 'Read the short brief first. Edit the message freely.'],
+  ['hard_stop', 'Privacy hold', 'This person asked for deletion or no contact. No message will ever be sent.'],
+];
+const FLAGS = {
+  instruction_in_notes: ['A recruiter note contained instructions aimed at AI. They were ignored.', 'warn'],
+  notes_withheld: ['A sensitive note was kept from the agent', ''],
+  job_looks_filled: ['Job may already be filled', ''],
+  other_application_at_clara: ['Has another application at Clara', ''],
+  offer_stage: ['This application is at offer stage', 'warn'],
+  other_application_at_offer: ['Their other application is at offer stage', 'warn'],
+  data_looks_wrong: ['Check the record: data may be inconsistent', 'warn'],
+  privacy_hold: ['Privacy request on file', 'stop'],
+};
+const ACTION_LABEL = { message: 'Re-engage', close_with_message: 'Close with a message', no_action: 'Hold: talk to the other recruiter first', privacy_task: 'Hand to privacy owner' };
+const el = (tag, attrs = {}, ...kids) => {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') node.className = v; else if (k.startsWith('on')) node.addEventListener(k.slice(2), v); else node.setAttribute(k, v);
+  }
+  for (const kid of kids) if (kid != null) node.append(kid);   // append() adds text as text, never as HTML
+  return node;
+};
+const silent = (days) => days >= 60 ? 'about ' + Math.round(days / 30) + ' months without contact (' + days + ' days)' : days + ' days without contact';
+const stage = (s) => String(s || '').replace(/^\d+\s*/, '');
+const whoSel = document.getElementById('who');
+const reviewer = () => whoSel.value;
+const mine = (r) => reviewer() === 'all' || r.recruiter === reviewer();
+
+function toast(text) {
+  const t = document.getElementById('toast'); t.textContent = text; t.style.display = 'block';
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => (t.style.display = 'none'), 5000);
+}
+
+// A decision is sent as an ordinary form post. The server checks it, acts on it, and sends the browser back here.
+function send(decisions) {
+  const decided_by = reviewer() === 'all' ? 'Demo reviewer' : reviewer();
+  document.querySelectorAll('button').forEach((b) => (b.disabled = true));
+  const form = document.getElementById('decide');
+  form.action = BASE + '/limbo-decide';
+  form.elements.payload.value = JSON.stringify({ decided_by, view: reviewer(), decisions });
+  form.submit();
+}
+
+function card(r) {
+  const flags = String(r.flags || '').split(',').map((f) => f.trim()).filter(Boolean);
+  const box = el('div', { class: 'card' });
+  box.append(el('div', { class: 'who' }, (r.first_name || 'Candidate ' + r.application_id) + ' · ' + r.job_title));
+  box.append(el('div', { class: 'meta' }, stage(r.stage) + ' · ' + silent(Number(r.days_idle)) + ' · ' + r.application_id));
+  if (flags.length) box.append(el('div', { class: 'chips' }, ...flags.map((f) => el('span', { class: 'chip ' + ((FLAGS[f] || [])[1] || '') }, (FLAGS[f] || [f])[0]))));
+  box.append(el('p', { class: 'rec' }, r.recommendation));
+  if (r.brief) box.append(el('div', { class: 'label' }, 'Brief'), el('div', { class: 'brief' }, r.brief));
+
+  let action = r.proposed_action, text = null, original = r.draft;
+  if (r.proposed_action === 'privacy_task') {
+    box.append(el('div', { class: 'actions' }, el('button', { class: 'primary', onclick: () => send([{ proposal_id: r.proposal_id, decision: 'approved', action }]) }, 'Hand to privacy owner')));
+    return box;
+  }
+  text = el('textarea', { 'aria-label': 'Message to ' + (r.first_name || 'candidate') }); text.value = r.draft || '';
+  const note = el('span', { class: 'edited' });
+  text.addEventListener('input', () => (note.textContent = text.value.trim() !== (original || '').trim() ? 'Edited by you' : ''));
+  if (r.alternative_action && r.alternative_draft) {
+    const opts = el('div', { class: 'options' });
+    for (const [act, draft, tag] of [[r.proposed_action, r.draft, ' (recommended)'], [r.alternative_action, r.alternative_draft, '']]) {
+      const input = el('input', { type: 'radio', name: 'opt-' + r.proposal_id });
+      const lab = el('label', {}, input, (ACTION_LABEL[act] || act) + tag);
+      if (act === action) { input.checked = true; lab.className = 'on'; }
+      input.addEventListener('change', () => { action = act; original = draft; text.value = draft; note.textContent = ''; opts.querySelectorAll('label').forEach((l) => (l.className = '')); lab.className = 'on'; sync(); });
+      opts.append(lab);
+    }
+    box.append(el('div', { class: 'label' }, 'What to do'), opts);
+  }
+  const label = () => action === 'close_with_message' ? 'Approve: close and send' : action === 'no_action' ? 'Hold: no message for now' : 'Approve and send';
+  const go = el('button', { class: 'primary', onclick: () => send([{ proposal_id: r.proposal_id, decision: 'approved', action, final_text: text.value }]) }, label());
+  const msg = el('div', {}, el('div', { class: 'label' }, 'Message to the candidate'), text);
+  // A hold sends nothing, so there is no message to show.
+  const sync = () => { go.textContent = label(); msg.hidden = action === 'no_action'; };
+  sync();
+  box.append(msg,
+    el('div', { class: 'actions' }, go, el('button', { onclick: () => send([{ proposal_id: r.proposal_id, decision: 'rejected', action: r.proposed_action }]) }, "Don't send"), note));
+  return box;
+}
+
+function render() {
+  const rows = DATA.rows.filter(mine);
+  const pending = rows.filter((r) => r.status === 'pending' && !r.decision);
+  document.getElementById('banner').replaceChildren(...(DATA.paused ? [el('div', { class: 'banner' }, 'Sending is paused. Your decisions are saved and nothing goes out until sending is switched back on.')] : []));
+  const count = (t) => pending.filter((r) => r.tier === t).length;
+  document.getElementById('summary').replaceChildren(
+    el('span', { class: 'pill' }, el('b', {}, String(pending.length)), ' waiting'),
+    ...TIERS.filter(([t]) => count(t)).map(([t, name]) => el('span', { class: 'pill' }, el('b', {}, String(count(t))), ' ' + name.toLowerCase())));
+  const sections = document.getElementById('sections'); sections.replaceChildren();
+  if (!pending.length) sections.append(el('div', { class: 'empty' }, 'Nothing is waiting for you. Every candidate in this queue has an answer.'));
+  for (const [tier, name, help] of TIERS) {
+    const list = pending.filter((r) => r.tier === tier);
+    if (!list.length) continue;
+    const head = el('div', { class: 'sec-head' }, el('h2', {}, name + ' (' + list.length + ')'), el('p', {}, help));
+    // Batch approval covers only routine cases with no flag. Anything flagged has to be opened and read.
+    const clean = list.filter((r) => !String(r.flags || '').trim());
+    if (tier === 'routine' && clean.length > 1) head.append(el('button', { onclick: () => {
+      if (confirm('Approve ' + clean.length + ' routine messages as written? Flagged cases are left for you to read.')) send(clean.map((r) => ({ proposal_id: r.proposal_id, decision: 'approved', action: r.proposed_action, final_text: r.draft })));
+    } }, 'Approve the ' + clean.length + ' without flags'));
+    sections.append(el('section', {}, head, ...list.map(card)));
+  }
+  const done = rows.filter((r) => r.status !== 'pending' || r.decision);
+  document.getElementById('done').style.display = done.length ? '' : 'none';
+  document.querySelector('#done summary').textContent = 'Already handled (' + done.length + ')';
+  document.getElementById('done-list').replaceChildren(...done.map((r) => {
+    const state = { executed: ['Done', ''], not_sent: ['Not sent', 'no'], undone: ['Undone', 'no'], refused: ['Refused by the ATS', 'refused'], pending: ['Waiting to go out', 'no'] }[r.status] || [r.status, 'no'];
+    const row = el('div', { class: 'done-row' }, el('span', { class: 'state ' + state[1] }, state[0]),
+      el('span', { class: 'grow' }, (r.first_name || r.application_id) + ' · ' + r.job_title + ' · ' + (r.result || '')));
+    if (r.status === 'executed' && r.proposed_action !== 'privacy_task') row.append(el('button', { onclick: () => send([{ proposal_id: r.proposal_id, decision: 'undo' }]) }, 'Undo'));
+    return row;
+  }));
+}
+
+const STATUS = { pending: 'Waiting for a decision', executed: 'Done', not_sent: 'Not sent', undone: 'Undone', refused: 'Refused by the ATS' };
+const EVENT = { proposed: 'Proposal prepared', executed: 'Carried out', rejected_by_recruiter: 'Recruiter chose not to send', undo: 'Undone', undone: 'Undone', refused: 'Refused by the ATS', not_sent: 'Not sent' };
+function table(target, heads, lines, empty) {
+  const box = document.getElementById(target);
+  if (!lines.length) return box.replaceChildren(el('div', { class: 'empty' }, empty));
+  box.replaceChildren(el('table', {},
+    el('thead', {}, el('tr', {}, ...heads.map((t) => el('th', {}, t)))),
+    el('tbody', {}, ...lines.map((cells) => el('tr', {}, ...cells.map((c, i) => el('td', i === 0 ? { class: 'id' } : {}, String(c ?? ''))))))));
+}
+function renderRecords() {
+  const rows = DATA.rows.filter(mine);
+  const ids = new Set(rows.map((r) => r.proposal_id));
+  table('rec-queue', ['Application', 'Candidate', 'Job', 'Recruiter', 'Review level', 'Action', 'Decided by', 'State', 'Outcome'],
+    rows.map((r) => [r.application_id, r.first_name || '(withheld)', r.job_title, r.recruiter, (TIERS.find(([t]) => t === r.tier) || [0, r.tier])[1],
+      ACTION_LABEL[r.proposed_action] || r.proposed_action, r.decided_by, STATUS[r.status] || r.status, r.result]), 'No cases yet.');
+  const when = (at) => { const d = new Date(at); return isNaN(d) ? at : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+  table('rec-audit', ['When', 'Application', 'What happened', 'By', 'Detail'],
+    (DATA.audit || []).filter((a) => ids.has(a.proposal_id)).map((a) => [when(a.at), a.application_id, EVENT[a.event] || a.event, a.actor, a.detail]), 'Nothing logged yet.');
+}
+function show(view) {
+  for (const v of ['review', 'records']) {
+    document.getElementById('view-' + v).hidden = v !== view;
+    document.getElementById('tab-' + v).setAttribute('aria-pressed', String(v === view));
+  }
+  history.replaceState(null, '', view === 'records' ? '#records' : location.pathname + location.search);
+}
+document.getElementById('tab-review').addEventListener('click', () => show('review'));
+document.getElementById('tab-records').addEventListener('click', () => show('records'));
+
+const names = [...new Set(DATA.rows.map((r) => r.recruiter))].sort();
+whoSel.replaceChildren(el('option', { value: 'all' }, 'Everyone (demo)'), ...names.map((n) => el('option', { value: n }, n)));
+const params = new URLSearchParams(location.search);
+if ([...whoSel.options].some((o) => o.value === params.get('view'))) whoSel.value = params.get('view');
+whoSel.addEventListener('change', () => { render(); renderRecords(); });
+render();
+renderRecords();
+if (location.hash === '#records') show('records');
+const said = { approved: ' approved. You can undo under "Already handled".', rejected: ' marked as not sent.', undo: ' undone.' }[params.get('did')];
+if (said) toast(params.get('n') + said);
+</script>
+</body>
+</html>

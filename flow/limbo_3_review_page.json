@@ -1,0 +1,463 @@
+{
+  "id": "limbo3review0001",
+  "name": "Limbo 3: Review page",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Limbo 3: Review page\nThe screen a recruiter uses. Open **/webhook/limbo-review** while this workflow is published.\n\n**Top row:** builds the page from the approval queue and the audit log.\n\n**Bottom row:** receives a decision, checks it against the queue, saves it, then runs **Limbo 2: Act and Record**.\n\nThe page cannot delete anything and cannot approve a case that is not pending.",
+        "width": 560,
+        "height": 250
+      },
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -330
+      ],
+      "id": "about"
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "limbo-review",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Review page",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "review-page",
+      "webhookId": "limbo-review"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "limbo_settings"
+        },
+        "returnAll": true
+      },
+      "name": "Read settings",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        0
+      ],
+      "id": "read-settings",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "limbo_proposals"
+        },
+        "returnAll": true
+      },
+      "name": "Read queue",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ],
+      "id": "read-queue",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "limbo_audit_log"
+        },
+        "returnAll": true
+      },
+      "name": "Read audit log",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        550,
+        140
+      ],
+      "id": "read-audit-log",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Turns the queue into the page a recruiter sees. Only the fields the page needs leave the table.\nconst keep = ['proposal_id', 'application_id', 'first_name', 'recruiter', 'job_title', 'stage', 'days_idle', 'tier',\n  'proposed_action', 'recommendation', 'draft', 'alternative_action', 'alternative_draft', 'brief', 'flags',\n  'decision', 'decided_by', 'status', 'result'];\nconst rows = $('Read queue').all().map((i) => i.json).filter((r) => r.proposal_id)\n  .map((r) => Object.fromEntries(keep.map((k) => [k, r[k] ?? ''])));\nconst paused = $('Read settings').all().some((i) => i.json.key === 'sending_paused' && i.json.value === 'true');\n// The audit log is shown as it is, newest first. It holds IDs, events and outcomes, no contact details.\nconst audit = $input.all().map((i) => i.json).filter((a) => a.at)\n  .map((a) => ({ at: a.at, proposal_id: a.proposal_id, application_id: a.application_id, event: a.event, actor: a.actor, detail: a.detail ?? '' }))\n  .sort((x, y) => String(y.at).localeCompare(String(x.at)));\nconst data = { rows, paused, audit };\n// \"<\" is escaped so that text from the queue can never close the script tag or start a new one.\nconst json = JSON.stringify(data).replace(/</g, '\\u003c');\nconst wantsJson = $('Review page').first().json.query?.format === 'json';\nreturn [{ json: { wantsJson, data, html: \"<!DOCTYPE html>\\n<html lang=\\\"en\\\">\\n<head>\\n<meta charset=\\\"utf-8\\\">\\n<meta name=\\\"viewport\\\" content=\\\"width=device-width, initial-scale=1\\\">\\n<title>Limbo review</title>\\n<style>\\n  :root { --ink:#1c1b22; --muted:#6b6975; --line:#e4e2ea; --bg:#f6f5f9; --card:#fff; --accent:#5b3fd6; --accent-ink:#fff;\\n          --ok:#17794a; --warn:#9a5b00; --warn-bg:#fff4dd; --stop:#a3263a; --stop-bg:#fde8ec; }\\n  * { box-sizing: border-box; }\\n  body { margin:0; font:15px/1.5 -apple-system, \\\"Segoe UI\\\", Roboto, Helvetica, Arial, sans-serif; color:var(--ink); background:var(--bg); }\\n  header { background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }\\n  .bar { max-width:860px; margin:0 auto; padding:14px 16px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }\\n  h1 { font-size:18px; margin:0; flex:1; }\\n  select, button, textarea { font:inherit; }\\n  select { padding:7px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }\\n  main { max-width:860px; margin:0 auto; padding:16px 16px 80px; }\\n  .summary { display:flex; gap:8px; flex-wrap:wrap; margin:4px 0 18px; }\\n  .pill { background:var(--card); border:1px solid var(--line); border-radius:999px; padding:5px 12px; font-size:13px; color:var(--muted); }\\n  .pill b { color:var(--ink); }\\n  .banner { border-radius:10px; padding:10px 14px; margin-bottom:14px; background:var(--warn-bg); color:var(--warn); }\\n  section { margin-bottom:26px; }\\n  .sec-head { display:flex; align-items:baseline; gap:10px; margin-bottom:8px; }\\n  .sec-head h2 { font-size:15px; margin:0; }\\n  .sec-head p { margin:0; color:var(--muted); font-size:13px; flex:1; }\\n  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:10px; }\\n  .who { font-weight:600; font-size:16px; }\\n  .meta { color:var(--muted); font-size:13px; margin-bottom:8px; }\\n  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }\\n  .chip { font-size:12px; padding:2px 9px; border-radius:999px; background:#eeecf6; color:#4a4760; }\\n  .chip.warn { background:var(--warn-bg); color:var(--warn); }\\n  .chip.stop { background:var(--stop-bg); color:var(--stop); }\\n  .rec { margin:0 0 8px; }\\n  .label { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:10px 0 4px; }\\n  .brief { background:#f3f1fb; border-radius:8px; padding:8px 12px; white-space:pre-line; font-size:14px; }\\n  .options { display:flex; gap:8px; flex-wrap:wrap; }\\n  .options label { border:1px solid var(--line); border-radius:8px; padding:6px 12px; cursor:pointer; font-size:14px; }\\n  .options input { margin-right:6px; }\\n  .options label.on { border-color:var(--accent); background:#f1edff; }\\n  textarea { width:100%; min-height:128px; border:1px solid var(--line); border-radius:8px; padding:10px 12px; resize:vertical; line-height:1.45; }\\n  textarea:focus, select:focus, button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }\\n  .actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; align-items:center; }\\n  button { border-radius:8px; padding:8px 14px; border:1px solid var(--line); background:#fff; cursor:pointer; }\\n  button.primary { background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:600; }\\n  button:disabled { opacity:.5; cursor:default; }\\n  .edited { font-size:12px; color:var(--muted); }\\n  .empty { color:var(--muted); padding:18px; text-align:center; background:var(--card); border:1px dashed var(--line); border-radius:12px; }\\n  details { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 16px; }\\n  summary { cursor:pointer; font-weight:600; }\\n  .done-row { display:flex; gap:10px; align-items:center; padding:8px 0; border-top:1px solid var(--line); font-size:14px; flex-wrap:wrap; }\\n  .done-row .grow { flex:1; min-width:200px; }\\n  .state { font-size:12px; padding:2px 9px; border-radius:999px; background:#e7f5ee; color:var(--ok); }\\n  .state.no { background:#eeecf6; color:#4a4760; }\\n  .state.refused { background:var(--stop-bg); color:var(--stop); }\\n  #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 16px; border-radius:10px; display:none; max-width:90vw; }\\n  .sim { font-size:12px; color:var(--muted); }\\n  .tabs { display:flex; gap:4px; margin-left:8px; }\\n  .tabs button { border:0; background:none; padding:6px 12px; border-radius:8px; color:var(--muted); font-weight:600; }\\n  .tabs button[aria-pressed=\\\"true\\\"] { background:var(--bg); color:var(--ink); }\\n  .bar .push { margin-left:auto; }\\n  .records { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:12px; margin:8px 0 24px; }\\n  .records table { border-collapse:collapse; width:100%; font-size:13px; }\\n  .records th, .records td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }\\n  .records th { color:var(--muted); font-weight:600; white-space:nowrap; }\\n  .records tr:last-child td { border-bottom:0; }\\n  .records td.id { white-space:nowrap; font-variant-numeric:tabular-nums; }\\n</style>\\n</head>\\n<body>\\n<header><div class=\\\"bar\\\">\\n  <h1>Candidates waiting on us</h1>\\n  <div class=\\\"tabs\\\">\\n    <button type=\\\"button\\\" id=\\\"tab-review\\\" aria-pressed=\\\"true\\\">To review</button>\\n    <button type=\\\"button\\\" id=\\\"tab-records\\\" aria-pressed=\\\"false\\\">Records</button>\\n  </div>\\n  <label for=\\\"who\\\" class=\\\"sim push\\\">Reviewing as</label>\\n  <select id=\\\"who\\\"></select>\\n</div></header>\\n<main>\\n  <div id=\\\"banner\\\"></div>\\n  <div id=\\\"view-review\\\">\\n    <div class=\\\"summary\\\" id=\\\"summary\\\"></div>\\n    <div id=\\\"sections\\\"></div>\\n    <details id=\\\"done\\\"><summary>Already handled</summary><div id=\\\"done-list\\\"></div></details>\\n  </div>\\n  <div id=\\\"view-records\\\" hidden>\\n    <div class=\\\"sec-head\\\"><h2>Every case in the queue</h2><p>One row per candidate the flow has prepared, with its current state. Read only.</p></div>\\n    <div class=\\\"records\\\" id=\\\"rec-queue\\\"></div>\\n    <div class=\\\"sec-head\\\"><h2>Audit log</h2><p>One row per event, newest first: what happened, who decided, and the outcome. Read only.</p></div>\\n    <div class=\\\"records\\\" id=\\\"rec-audit\\\"></div>\\n  </div>\\n  <p class=\\\"sim\\\">Prototype: every send is simulated. Nothing reaches a candidate.</p>\\n</main>\\n<form id=\\\"decide\\\" method=\\\"POST\\\" hidden><input type=\\\"hidden\\\" name=\\\"payload\\\"></form>\\n<div id=\\\"toast\\\" role=\\\"status\\\" aria-live=\\\"polite\\\"></div>\\n<script>\\nlet DATA = __DATA__;\\nconst BASE = location.pathname.replace(/\\\\/limbo-review.*$/, '');\\nconst TIERS = [\\n  ['routine', 'Quick approvals', 'Routine cases. Read the message, then approve one by one or all together.'],\\n  ['needs_choice', 'Pick one', 'The job may already be filled. Two messages are ready: choose which fits.'],\\n  ['needs_judgment', 'Needs your judgment', 'Read the short brief first. Edit the message freely.'],\\n  ['hard_stop', 'Privacy hold', 'This person asked for deletion or no contact. No message will ever be sent.'],\\n];\\nconst FLAGS = {\\n  instruction_in_notes: ['A recruiter note contained instructions aimed at AI. They were ignored.', 'warn'],\\n  notes_withheld: ['A sensitive note was kept from the agent', ''],\\n  job_looks_filled: ['Job may already be filled', ''],\\n  other_application_at_clara: ['Has another application at Clara', ''],\\n  offer_stage: ['This application is at offer stage', 'warn'],\\n  other_application_at_offer: ['Their other application is at offer stage', 'warn'],\\n  data_looks_wrong: ['Check the record: data may be inconsistent', 'warn'],\\n  privacy_hold: ['Privacy request on file', 'stop'],\\n};\\nconst ACTION_LABEL = { message: 'Re-engage', close_with_message: 'Close with a message', no_action: 'Hold: talk to the other recruiter first', privacy_task: 'Hand to privacy owner' };\\nconst el = (tag, attrs = {}, ...kids) => {\\n  const node = document.createElement(tag);\\n  for (const [k, v] of Object.entries(attrs)) {\\n    if (k === 'class') node.className = v; else if (k.startsWith('on')) node.addEventListener(k.slice(2), v); else node.setAttribute(k, v);\\n  }\\n  for (const kid of kids) if (kid != null) node.append(kid);   // append() adds text as text, never as HTML\\n  return node;\\n};\\nconst silent = (days) => days >= 60 ? 'about ' + Math.round(days / 30) + ' months without contact (' + days + ' days)' : days + ' days without contact';\\nconst stage = (s) => String(s || '').replace(/^\\\\d+\\\\s*/, '');\\nconst whoSel = document.getElementById('who');\\nconst reviewer = () => whoSel.value;\\nconst mine = (r) => reviewer() === 'all' || r.recruiter === reviewer();\\n\\nfunction toast(text) {\\n  const t = document.getElementById('toast'); t.textContent = text; t.style.display = 'block';\\n  clearTimeout(toast.timer); toast.timer = setTimeout(() => (t.style.display = 'none'), 5000);\\n}\\n\\n// A decision is sent as an ordinary form post. The server checks it, acts on it, and sends the browser back here.\\nfunction send(decisions) {\\n  const decided_by = reviewer() === 'all' ? 'Demo reviewer' : reviewer();\\n  document.querySelectorAll('button').forEach((b) => (b.disabled = true));\\n  const form = document.getElementById('decide');\\n  form.action = BASE + '/limbo-decide';\\n  form.elements.payload.value = JSON.stringify({ decided_by, view: reviewer(), decisions });\\n  form.submit();\\n}\\n\\nfunction card(r) {\\n  const flags = String(r.flags || '').split(',').map((f) => f.trim()).filter(Boolean);\\n  const box = el('div', { class: 'card' });\\n  box.append(el('div', { class: 'who' }, (r.first_name || 'Candidate ' + r.application_id) + ' · ' + r.job_title));\\n  box.append(el('div', { class: 'meta' }, stage(r.stage) + ' · ' + silent(Number(r.days_idle)) + ' · ' + r.application_id));\\n  if (flags.length) box.append(el('div', { class: 'chips' }, ...flags.map((f) => el('span', { class: 'chip ' + ((FLAGS[f] || [])[1] || '') }, (FLAGS[f] || [f])[0]))));\\n  box.append(el('p', { class: 'rec' }, r.recommendation));\\n  if (r.brief) box.append(el('div', { class: 'label' }, 'Brief'), el('div', { class: 'brief' }, r.brief));\\n\\n  let action = r.proposed_action, text = null, original = r.draft;\\n  if (r.proposed_action === 'privacy_task') {\\n    box.append(el('div', { class: 'actions' }, el('button', { class: 'primary', onclick: () => send([{ proposal_id: r.proposal_id, decision: 'approved', action }]) }, 'Hand to privacy owner')));\\n    return box;\\n  }\\n  text = el('textarea', { 'aria-label': 'Message to ' + (r.first_name || 'candidate') }); text.value = r.draft || '';\\n  const note = el('span', { class: 'edited' });\\n  text.addEventListener('input', () => (note.textContent = text.value.trim() !== (original || '').trim() ? 'Edited by you' : ''));\\n  if (r.alternative_action && r.alternative_draft) {\\n    const opts = el('div', { class: 'options' });\\n    for (const [act, draft, tag] of [[r.proposed_action, r.draft, ' (recommended)'], [r.alternative_action, r.alternative_draft, '']]) {\\n      const input = el('input', { type: 'radio', name: 'opt-' + r.proposal_id });\\n      const lab = el('label', {}, input, (ACTION_LABEL[act] || act) + tag);\\n      if (act === action) { input.checked = true; lab.className = 'on'; }\\n      input.addEventListener('change', () => { action = act; original = draft; text.value = draft; note.textContent = ''; opts.querySelectorAll('label').forEach((l) => (l.className = '')); lab.className = 'on'; sync(); });\\n      opts.append(lab);\\n    }\\n    box.append(el('div', { class: 'label' }, 'What to do'), opts);\\n  }\\n  const label = () => action === 'close_with_message' ? 'Approve: close and send' : action === 'no_action' ? 'Hold: no message for now' : 'Approve and send';\\n  const go = el('button', { class: 'primary', onclick: () => send([{ proposal_id: r.proposal_id, decision: 'approved', action, final_text: text.value }]) }, label());\\n  const msg = el('div', {}, el('div', { class: 'label' }, 'Message to the candidate'), text);\\n  // A hold sends nothing, so there is no message to show.\\n  const sync = () => { go.textContent = label(); msg.hidden = action === 'no_action'; };\\n  sync();\\n  box.append(msg,\\n    el('div', { class: 'actions' }, go, el('button', { onclick: () => send([{ proposal_id: r.proposal_id, decision: 'rejected', action: r.proposed_action }]) }, \\\"Don't send\\\"), note));\\n  return box;\\n}\\n\\nfunction render() {\\n  const rows = DATA.rows.filter(mine);\\n  const pending = rows.filter((r) => r.status === 'pending' && !r.decision);\\n  document.getElementById('banner').replaceChildren(...(DATA.paused ? [el('div', { class: 'banner' }, 'Sending is paused. Your decisions are saved and nothing goes out until sending is switched back on.')] : []));\\n  const count = (t) => pending.filter((r) => r.tier === t).length;\\n  document.getElementById('summary').replaceChildren(\\n    el('span', { class: 'pill' }, el('b', {}, String(pending.length)), ' waiting'),\\n    ...TIERS.filter(([t]) => count(t)).map(([t, name]) => el('span', { class: 'pill' }, el('b', {}, String(count(t))), ' ' + name.toLowerCase())));\\n  const sections = document.getElementById('sections'); sections.replaceChildren();\\n  if (!pending.length) sections.append(el('div', { class: 'empty' }, 'Nothing is waiting for you. Every candidate in this queue has an answer.'));\\n  for (const [tier, name, help] of TIERS) {\\n    const list = pending.filter((r) => r.tier === tier);\\n    if (!list.length) continue;\\n    const head = el('div', { class: 'sec-head' }, el('h2', {}, name + ' (' + list.length + ')'), el('p', {}, help));\\n    // Batch approval covers only routine cases with no flag. Anything flagged has to be opened and read.\\n    const clean = list.filter((r) => !String(r.flags || '').trim());\\n    if (tier === 'routine' && clean.length > 1) head.append(el('button', { onclick: () => {\\n      if (confirm('Approve ' + clean.length + ' routine messages as written? Flagged cases are left for you to read.')) send(clean.map((r) => ({ proposal_id: r.proposal_id, decision: 'approved', action: r.proposed_action, final_text: r.draft })));\\n    } }, 'Approve the ' + clean.length + ' without flags'));\\n    sections.append(el('section', {}, head, ...list.map(card)));\\n  }\\n  const done = rows.filter((r) => r.status !== 'pending' || r.decision);\\n  document.getElementById('done').style.display = done.length ? '' : 'none';\\n  document.querySelector('#done summary').textContent = 'Already handled (' + done.length + ')';\\n  document.getElementById('done-list').replaceChildren(...done.map((r) => {\\n    const state = { executed: ['Done', ''], not_sent: ['Not sent', 'no'], undone: ['Undone', 'no'], refused: ['Refused by the ATS', 'refused'], pending: ['Waiting to go out', 'no'] }[r.status] || [r.status, 'no'];\\n    const row = el('div', { class: 'done-row' }, el('span', { class: 'state ' + state[1] }, state[0]),\\n      el('span', { class: 'grow' }, (r.first_name || r.application_id) + ' · ' + r.job_title + ' · ' + (r.result || '')));\\n    if (r.status === 'executed' && r.proposed_action !== 'privacy_task') row.append(el('button', { onclick: () => send([{ proposal_id: r.proposal_id, decision: 'undo' }]) }, 'Undo'));\\n    return row;\\n  }));\\n}\\n\\nconst STATUS = { pending: 'Waiting for a decision', executed: 'Done', not_sent: 'Not sent', undone: 'Undone', refused: 'Refused by the ATS' };\\nconst EVENT = { proposed: 'Proposal prepared', executed: 'Carried out', rejected_by_recruiter: 'Recruiter chose not to send', undo: 'Undone', undone: 'Undone', refused: 'Refused by the ATS', not_sent: 'Not sent' };\\nfunction table(target, heads, lines, empty) {\\n  const box = document.getElementById(target);\\n  if (!lines.length) return box.replaceChildren(el('div', { class: 'empty' }, empty));\\n  box.replaceChildren(el('table', {},\\n    el('thead', {}, el('tr', {}, ...heads.map((t) => el('th', {}, t)))),\\n    el('tbody', {}, ...lines.map((cells) => el('tr', {}, ...cells.map((c, i) => el('td', i === 0 ? { class: 'id' } : {}, String(c ?? ''))))))));\\n}\\nfunction renderRecords() {\\n  const rows = DATA.rows.filter(mine);\\n  const ids = new Set(rows.map((r) => r.proposal_id));\\n  table('rec-queue', ['Application', 'Candidate', 'Job', 'Recruiter', 'Review level', 'Action', 'Decided by', 'State', 'Outcome'],\\n    rows.map((r) => [r.application_id, r.first_name || '(withheld)', r.job_title, r.recruiter, (TIERS.find(([t]) => t === r.tier) || [0, r.tier])[1],\\n      ACTION_LABEL[r.proposed_action] || r.proposed_action, r.decided_by, STATUS[r.status] || r.status, r.result]), 'No cases yet.');\\n  const when = (at) => { const d = new Date(at); return isNaN(d) ? at : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };\\n  table('rec-audit', ['When', 'Application', 'What happened', 'By', 'Detail'],\\n    (DATA.audit || []).filter((a) => ids.has(a.proposal_id)).map((a) => [when(a.at), a.application_id, EVENT[a.event] || a.event, a.actor, a.detail]), 'Nothing logged yet.');\\n}\\nfunction show(view) {\\n  for (const v of ['review', 'records']) {\\n    document.getElementById('view-' + v).hidden = v !== view;\\n    document.getElementById('tab-' + v).setAttribute('aria-pressed', String(v === view));\\n  }\\n  history.replaceState(null, '', view === 'records' ? '#records' : location.pathname + location.search);\\n}\\ndocument.getElementById('tab-review').addEventListener('click', () => show('review'));\\ndocument.getElementById('tab-records').addEventListener('click', () => show('records'));\\n\\nconst names = [...new Set(DATA.rows.map((r) => r.recruiter))].sort();\\nwhoSel.replaceChildren(el('option', { value: 'all' }, 'Everyone (demo)'), ...names.map((n) => el('option', { value: n }, n)));\\nconst params = new URLSearchParams(location.search);\\nif ([...whoSel.options].some((o) => o.value === params.get('view'))) whoSel.value = params.get('view');\\nwhoSel.addEventListener('change', () => { render(); renderRecords(); });\\nrender();\\nrenderRecords();\\nif (location.hash === '#records') show('records');\\nconst said = { approved: ' approved. You can undo under \\\"Already handled\\\".', rejected: ' marked as not sent.', undo: ' undone.' }[params.get('did')];\\nif (said) toast(params.get('n') + said);\\n</script>\\n</body>\\n</html>\\n\".replace('__DATA__', () => json) } }];"
+      },
+      "name": "Build page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "id": "build-page"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ String($json.wantsJson) }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Page or data?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ],
+      "id": "page-or-data?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.data) }}",
+        "options": {}
+      },
+      "name": "Send data",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        -100
+      ],
+      "id": "send-data"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "name": "Send page",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        100
+      ],
+      "id": "send-page"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "limbo-decide",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Decision received",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        420
+      ],
+      "id": "decision-received",
+      "webhookId": "limbo-decide"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "limbo_proposals"
+        },
+        "returnAll": true
+      },
+      "name": "Read queue again",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        420
+      ],
+      "id": "read-queue-again",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Never trust the browser: every decision is checked against the queue before anything is written.\nconst posted = $('Decision received').first().json.body;\nconst raw = posted && posted.payload !== undefined ? posted.payload : posted;\nconst body = typeof raw === 'string' ? JSON.parse(raw) : raw;\nconst view = /^(all|Rec \\d+)$/.test(body.view || '') ? body.view : 'all';\nconst queue = new Map($input.all().map((i) => [i.json.proposal_id, i.json]));\nconst who = String(body.decided_by || '').trim().slice(0, 80);\nif (!who) throw new Error('No reviewer name.');\nconst out = [];\nfor (const d of (body.decisions || []).slice(0, 200)) {\n  const row = queue.get(d.proposal_id);\n  if (!row) continue;\n  if (d.decision === 'undo') {\n    if (row.status !== 'executed') continue;\n    out.push({ proposal_id: row.proposal_id, decision: 'undo', decided_by: who, final_text: row.final_text ?? '', proposed_action: row.proposed_action, view });\n    continue;\n  }\n  if (!['approved', 'rejected'].includes(d.decision) || row.status !== 'pending' || row.decision) continue;\n  // The recruiter may switch to the agent's alternative, and to nothing else.\n  const allowed = [row.proposed_action, row.alternative_action].filter(Boolean);\n  const action = allowed.includes(d.action) ? d.action : row.proposed_action;\n  const text = d.decision === 'approved' ? String(d.final_text ?? '').slice(0, 4000) : '';\n  out.push({ proposal_id: row.proposal_id, decision: d.decision, decided_by: who, final_text: text, proposed_action: action, view });\n}\nif (!out.length) throw new Error('No valid decision in the request.');\nreturn out.map((json) => ({ json }));"
+      },
+      "name": "Check decisions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        420
+      ],
+      "id": "check-decisions"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "limbo_proposals"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "proposal_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.proposal_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "decision": "={{ $json.decision }}",
+            "decided_by": "={{ $json.decided_by }}",
+            "final_text": "={{ $json.final_text }}",
+            "proposed_action": "={{ $json.proposed_action }}"
+          }
+        },
+        "options": {}
+      },
+      "name": "Save decision",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        420
+      ],
+      "id": "save-decision"
+    },
+    {
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "limbo2act0000001"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {}
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "name": "Run act and record",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        420
+      ],
+      "id": "run-act-and-record",
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "respondWith": "redirect",
+        "redirectURL": "={{ 'http://' + $('Decision received').first().json.headers.host + '/webhook/limbo-review?did=' + $('Check decisions').first().json.decision + '&n=' + $('Check decisions').all().length + '&view=' + encodeURIComponent($('Check decisions').first().json.view) }}",
+        "options": {
+          "responseCode": 303
+        }
+      },
+      "name": "Back to the page",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        420
+      ],
+      "id": "back-to-the-page",
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "Review page": {
+      "main": [
+        [
+          {
+            "node": "Read settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read settings": {
+      "main": [
+        [
+          {
+            "node": "Read queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read queue": {
+      "main": [
+        [
+          {
+            "node": "Read audit log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read audit log": {
+      "main": [
+        [
+          {
+            "node": "Build page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build page": {
+      "main": [
+        [
+          {
+            "node": "Page or data?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Page or data?": {
+      "main": [
+        [
+          {
+            "node": "Send data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision received": {
+      "main": [
+        [
+          {
+            "node": "Read queue again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read queue again": {
+      "main": [
+        [
+          {
+            "node": "Check decisions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check decisions": {
+      "main": [
+        [
+          {
+            "node": "Save decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save decision": {
+      "main": [
+        [
+          {
+            "node": "Run act and record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run act and record": {
+      "main": [
+        [
+          {
+            "node": "Back to the page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -1,0 +1,322 @@
+{
+  "id": "limbo0setup00001",
+  "name": "Limbo 0: Setup tables",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Limbo 0: Setup\nRun once. Creates the three tables the flow uses:\n\n- **limbo_proposals**: the approval queue\n- **limbo_audit_log**: one row per event\n- **limbo_settings**: holds the stop switch\n\nSafe to run again: existing tables are kept.",
+        "width": 420,
+        "height": 200
+      },
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -260
+      ],
+      "id": "about"
+    },
+    {
+      "parameters": {},
+      "name": "Run setup",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "run-setup"
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "limbo_proposals",
+        "columns": {
+          "column": [
+            {
+              "name": "proposal_id",
+              "type": "string"
+            },
+            {
+              "name": "case_id",
+              "type": "string"
+            },
+            {
+              "name": "application_id",
+              "type": "string"
+            },
+            {
+              "name": "ats",
+              "type": "string"
+            },
+            {
+              "name": "person_id",
+              "type": "string"
+            },
+            {
+              "name": "first_name",
+              "type": "string"
+            },
+            {
+              "name": "recruiter",
+              "type": "string"
+            },
+            {
+              "name": "job_title",
+              "type": "string"
+            },
+            {
+              "name": "stage",
+              "type": "string"
+            },
+            {
+              "name": "days_idle",
+              "type": "number"
+            },
+            {
+              "name": "route",
+              "type": "string"
+            },
+            {
+              "name": "tier",
+              "type": "string"
+            },
+            {
+              "name": "proposed_action",
+              "type": "string"
+            },
+            {
+              "name": "recommendation",
+              "type": "string"
+            },
+            {
+              "name": "draft",
+              "type": "string"
+            },
+            {
+              "name": "alternative_action",
+              "type": "string"
+            },
+            {
+              "name": "alternative_draft",
+              "type": "string"
+            },
+            {
+              "name": "brief",
+              "type": "string"
+            },
+            {
+              "name": "flags",
+              "type": "string"
+            },
+            {
+              "name": "decision",
+              "type": "string"
+            },
+            {
+              "name": "decided_by",
+              "type": "string"
+            },
+            {
+              "name": "final_text",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "type": "string"
+            },
+            {
+              "name": "executed_at",
+              "type": "string"
+            },
+            {
+              "name": "result",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "name": "Create approval queue",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        0
+      ],
+      "id": "create-approval-queue",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "limbo_audit_log",
+        "columns": {
+          "column": [
+            {
+              "name": "at",
+              "type": "string"
+            },
+            {
+              "name": "proposal_id",
+              "type": "string"
+            },
+            {
+              "name": "application_id",
+              "type": "string"
+            },
+            {
+              "name": "event",
+              "type": "string"
+            },
+            {
+              "name": "actor",
+              "type": "string"
+            },
+            {
+              "name": "detail",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "name": "Create audit log",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ],
+      "id": "create-audit-log",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "limbo_settings",
+        "columns": {
+          "column": [
+            {
+              "name": "key",
+              "type": "string"
+            },
+            {
+              "name": "value",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "name": "Create settings",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ],
+      "id": "create-settings",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "limbo_settings"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "condition": "eq",
+              "keyValue": "sending_paused"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "key": "sending_paused",
+            "value": "false"
+          }
+        },
+        "options": {}
+      },
+      "name": "Stop switch off",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        0
+      ],
+      "id": "stop-switch-off",
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "Run setup": {
+      "main": [
+        [
+          {
+            "node": "Create approval queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create approval queue": {
+      "main": [
+        [
+          {
+            "node": "Create audit log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create audit log": {
+      "main": [
+        [
+          {
+            "node": "Create settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create settings": {
+      "main": [
+        [
+          {
+            "node": "Stop switch off",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

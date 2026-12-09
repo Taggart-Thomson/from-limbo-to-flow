@@ -1,0 +1,902 @@
+{
+  "id": "limbo2act0000001",
+  "name": "Limbo 2: Act and Record",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Limbo 2: Act and Record\nRuns only on rows a recruiter decided in **limbo_proposals** (`decision` = approved, rejected or undo, plus `decided_by`).\n\n**Act:** calls the ATS API with the write token. The API refuses duplicates, privacy holds and a second message within 14 days.\n\n**Record:** every outcome, including refusals, goes to **limbo_audit_log**.\n\n**Stop switch:** set `sending_paused` to `true` in **limbo_settings** and nothing goes out.",
+        "width": 560,
+        "height": 300
+      },
+      "name": "About",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -420
+      ],
+      "id": "about"
+    },
+    {
+      "parameters": {},
+      "name": "Run act and record",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "run-act-and-record"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "name": "Called by the review page",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        180
+      ],
+      "id": "called-by-the-review-page"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "limbo_settings"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "key",
+              "condition": "eq",
+              "keyValue": "sending_paused"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "name": "Read stop switch",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        0
+      ],
+      "id": "read-stop-switch",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.value }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Sending paused?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "sending-paused?"
+    },
+    {
+      "parameters": {},
+      "name": "Paused: nothing goes out",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        680,
+        -160
+      ],
+      "id": "paused-nothing-goes-out"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "limbo_proposals"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "decision",
+              "condition": "eq",
+              "keyValue": "approved"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "pending"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "name": "Approved and pending",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        60
+      ],
+      "id": "approved-and-pending"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.proposed_action }}",
+              "rightValue": "close_with_message",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Needs a status change?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        900,
+        60
+      ],
+      "id": "needs-a-status-change?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://127.0.0.1:8765/applications/{{ $json.application_id }}/close",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ proposal_id: $json.proposal_id, reason: $json.route, approved_by: $json.decided_by }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "name": "Close application",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        -40
+      ],
+      "id": "close-application",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "limboAtsWriteToken",
+          "name": "ATS write token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ ['message', 'close_with_message'].includes($('Approved and pending').item.json.proposed_action) }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Has a message?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1340,
+        60
+      ],
+      "id": "has-a-message?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8765/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ application_id: $('Approved and pending').item.json.application_id, proposal_id: $('Approved and pending').item.json.proposal_id, text: $('Approved and pending').item.json.final_text || $('Approved and pending').item.json.draft, approved_by: $('Approved and pending').item.json.decided_by }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "name": "Send message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1560,
+        -40
+      ],
+      "id": "send-message",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "limboAtsWriteToken",
+          "name": "ATS write token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const r = $json;\nconst refused = r.refused ?? r.error;\nreturn { json: {\n  status: refused ? 'refused' : 'executed',\n  result: refused ? 'Refused by the ATS: ' + refused : (r.kind ? 'Simulated ' + r.kind + ' at ' + r.at : 'No external action needed'),\n} };"
+      },
+      "name": "Outcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        60
+      ],
+      "id": "outcome"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "limbo_proposals"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "proposal_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Approved and pending').item.json.proposal_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $json.status }}",
+            "executed_at": "={{ $now.toISO() }}",
+            "result": "={{ $json.result }}"
+          }
+        },
+        "options": {}
+      },
+      "name": "Mark outcome",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2000,
+        60
+      ],
+      "id": "mark-outcome"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const p = $('Approved and pending').item.json;\nconst r = $json;\nreturn { json: {\n  at: $now.toISO(), proposal_id: p.proposal_id, application_id: p.application_id,\n  event: $('Outcome').item.json.status, actor: p.decided_by || 'unknown', detail: r.result ?? '',\n} };"
+      },
+      "name": "Audit: acted",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2220,
+        60
+      ],
+      "id": "audit-acted"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "limbo_audit_log"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": null
+        },
+        "options": {}
+      },
+      "name": "Log action",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2440,
+        60
+      ],
+      "id": "log-action"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "limbo_proposals"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "decision",
+              "condition": "eq",
+              "keyValue": "rejected"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "pending"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "name": "Rejected and pending",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        300
+      ],
+      "id": "rejected-and-pending"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "limbo_proposals"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "proposal_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Rejected and pending').item.json.proposal_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "not_sent",
+            "executed_at": "={{ $now.toISO() }}",
+            "result": "Recruiter rejected the proposal"
+          }
+        },
+        "options": {}
+      },
+      "name": "Mark not sent",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        900,
+        300
+      ],
+      "id": "mark-not-sent"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const p = $('Rejected and pending').item.json;\nconst r = $json;\nreturn { json: {\n  at: $now.toISO(), proposal_id: p.proposal_id, application_id: p.application_id,\n  event: 'rejected_by_recruiter', actor: p.decided_by || 'unknown', detail: r.result ?? '',\n} };"
+      },
+      "name": "Audit: rejected",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        300
+      ],
+      "id": "audit-rejected"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "limbo_audit_log"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": null
+        },
+        "options": {}
+      },
+      "name": "Log rejection",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1340,
+        300
+      ],
+      "id": "log-rejection"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "limbo_proposals"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "decision",
+              "condition": "eq",
+              "keyValue": "undo"
+            },
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "executed"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "name": "Undo requested",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        500
+      ],
+      "id": "undo-requested"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8765/undo",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ proposal_id: $json.proposal_id, undone_by: $json.decided_by }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "name": "Undo in ATS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        900,
+        500
+      ],
+      "id": "undo-in-ats",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "limboAtsWriteToken",
+          "name": "ATS write token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const r = $json;\nconst refused = r.refused ?? r.error;\nreturn { json: {\n  status: refused ? 'executed' : 'undone',\n  result: refused ? 'Undo refused: ' + refused\n    : 'Undone.' + ((r.restored ?? []).length ? ' Status restored.' : '') + (r.needs_follow_up ? ' A message was already sent: follow up with the candidate by hand.' : ''),\n} };"
+      },
+      "name": "Undo outcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        500
+      ],
+      "id": "undo-outcome"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "limbo_proposals"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "proposal_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Undo requested').item.json.proposal_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $json.status }}",
+            "executed_at": "={{ $now.toISO() }}",
+            "result": "={{ $json.result }}"
+          }
+        },
+        "options": {}
+      },
+      "name": "Mark undone",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1340,
+        500
+      ],
+      "id": "mark-undone"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const p = $('Undo requested').item.json;\nconst r = $json;\nreturn { json: {\n  at: $now.toISO(), proposal_id: p.proposal_id, application_id: p.application_id,\n  event: 'undo', actor: p.decided_by || 'unknown', detail: r.result ?? '',\n} };"
+      },
+      "name": "Audit: undo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        500
+      ],
+      "id": "audit-undo"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "limbo_audit_log"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": null
+        },
+        "options": {}
+      },
+      "name": "Log undo",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1780,
+        500
+      ],
+      "id": "log-undo"
+    }
+  ],
+  "connections": {
+    "Run act and record": {
+      "main": [
+        [
+          {
+            "node": "Read stop switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Called by the review page": {
+      "main": [
+        [
+          {
+            "node": "Read stop switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read stop switch": {
+      "main": [
+        [
+          {
+            "node": "Sending paused?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sending paused?": {
+      "main": [
+        [
+          {
+            "node": "Paused: nothing goes out",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Approved and pending",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Rejected and pending",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Undo requested",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved and pending": {
+      "main": [
+        [
+          {
+            "node": "Needs a status change?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs a status change?": {
+      "main": [
+        [
+          {
+            "node": "Close application",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Has a message?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Close application": {
+      "main": [
+        [
+          {
+            "node": "Has a message?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has a message?": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message": {
+      "main": [
+        [
+          {
+            "node": "Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Outcome": {
+      "main": [
+        [
+          {
+            "node": "Mark outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark outcome": {
+      "main": [
+        [
+          {
+            "node": "Audit: acted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit: acted": {
+      "main": [
+        [
+          {
+            "node": "Log action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rejected and pending": {
+      "main": [
+        [
+          {
+            "node": "Mark not sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark not sent": {
+      "main": [
+        [
+          {
+            "node": "Audit: rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit: rejected": {
+      "main": [
+        [
+          {
+            "node": "Log rejection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Undo requested": {
+      "main": [
+        [
+          {
+            "node": "Undo in ATS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Undo in ATS": {
+      "main": [
+        [
+          {
+            "node": "Undo outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Undo outcome": {
+      "main": [
+        [
+          {
+            "node": "Mark undone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark undone": {
+      "main": [
+        [
+          {
+            "node": "Audit: undo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit: undo": {
+      "main": [
+        [
+          {
+            "node": "Log undo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

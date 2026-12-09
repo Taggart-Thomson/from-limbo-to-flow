@@ -1,0 +1,29 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# OS / editor
+.DS_Store
+~$*
+.claude/
+
+# derived data (contains personal data, regenerate with the scripts)
+data/processed/
+
+# private material: recordings, transcripts, personal notes. Never committed.
+private/
+*.m4a
+*.mp3
+*.wav
+*.mp4
+*.mov
+*.aac
+*.ogg
+*.flac
