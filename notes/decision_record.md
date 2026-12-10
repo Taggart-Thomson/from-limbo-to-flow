@@ -98,6 +98,25 @@ Two more limits sit on the Act step, because a wrong message repeated is worse t
 
 **Rejected.** Direct agent writes for the routine tier from day one. The test plan defines what has to be proven before any tier earns that.
 
+## D6. Tool choices: the fewest parts that do the job
+
+**Decision.** The brief offers a menu of tools and says the reasoning counts, not the brand. I picked from it by one test: does this part solve a problem the data shows today?
+
+| From the menu | What I chose | Why |
+|---|---|---|
+| ATS API or MCP | The flow calls an ATS API. In the prototype that API is a local simulator (`src/ats_sim.py`) standing in for both ATS | I have no access to a real ATS. The guardrails live in the API layer, not in the workflow, so the design carries over. The real connection replaces the simulator between days 31 and 60, after the test plan's fifth test |
+| MCP | Not used. The agent's two tools are plain API calls | Two read-only tools in one flow. An MCP server would be one more part to run, secure and patch. It becomes worth it if several agents or tools need the same ATS access |
+| Unified ATS layers | Not used | They pay off when two or more ATS stay. ATS B is retired by day 90, so this would be a permanent bridge to a system that is leaving |
+| Automation | n8n, run locally | The flow exports as plain files anyone can read and import, it needs no license, and the approval step is easy to see in it |
+| Data and BI | Python scripts and one static dashboard page | One snapshot of 630 records does not need a BI server. Metabase or similar earns its place once the data is live and people want to ask their own questions |
+| Channels | Email, simulated. No WhatsApp | The data pack has no field showing that a candidate agreed to be contacted on a messaging app. Adding the channel is a consent question before it is a technical one |
+| AI and sourcing tools | Not used | They find new candidates. The problem in the data is 108 candidates Clara already has and has stopped answering |
+| The agent | One model call per case, with tool use | It writes and recommends. Rules decide who is in limbo, which route applies and how much review a case needs |
+
+**Rejected.** Using more of the menu to show range. Every added tool is a credential to protect, a place personal data travels to and a thing that breaks. The brief says simple solutions with few moving parts count in the candidate's favor.
+
+**What would change it.** Access to a real ATS test environment (the simulator goes away), a decision to keep both ATS (a unified layer becomes reasonable), or consent records for messaging apps (WhatsApp becomes the better channel in all three countries).
+
 ## Open questions for Clara
 
 - When does each ATS contract renew, and what does each cost per seat?
